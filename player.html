@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>player</title>
+<div id="dcp">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Courier+Prime&display=swap");
+#dcp{box-sizing:border-box;position:fixed;top:0;left:0;width:100%;height:96px;z-index:2147483647;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:6px 10px;background:#000;color:#fff;border-bottom:3px solid #d10000;font:20px/1.2 "UnifrakturMaguntia",Luminari,serif}
+#dcp *{box-sizing:border-box}
+#dcp .row{display:flex;gap:8px;align-items:center;width:100%;max-width:720px;margin:0 auto}
+#dcp button,#dcp select{font:inherit;height:36px;border:1px solid #fff;background:#000;color:#fff;cursor:pointer}
+#dcp button{padding:0 10px}
+#dcp [data-a="play"]{background:#d10000;border-color:#d10000;min-width:72px}
+#dcp select{flex:1;min-width:0;padding:0 6px}
+#dcp button:focus-visible,#dcp select:focus-visible,#dcp input:focus-visible{outline:3px solid #d10000;outline-offset:2px}
+#dcp input{flex:1;min-width:0;accent-color:#d10000}
+#dcp,#dcp button,#dcp select,#dcp option{text-transform:lowercase}
+#dcp input[type="range"]{-webkit-appearance:none;appearance:none;height:20px;margin:0;padding:0;background:transparent;cursor:pointer}
+#dcp input[type="range"]::-webkit-slider-runnable-track{height:1px;background:#fff}
+#dcp input[type="range"]::-moz-range-track{height:1px;background:#fff}
+#dcp input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5.5px;border:0;border-radius:50%;background:#d10000}
+#dcp input[type="range"]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#d10000}
+#dcp .time{font:14px/1 "Courier Prime","Courier New",Courier,monospace}
+html,body{margin:0;padding:0;background:#000}
+</style>
+
+<div class="row">
+  <button type="button" data-a="prev">Prev</button>
+  <button type="button" data-a="play">Play</button>
+  <button type="button" data-a="next">Next</button>
+  <select aria-label="Choose a song"></select>
+</div>
+<div class="row">
+  <input type="range" min="0" max="100" value="0" aria-label="Seek">
+  <span class="time">0:00</span>
+</div>
+<audio preload="metadata"></audio>
+
+<script>
+(function () {
+  // ===== PUT YOUR SONGS HERE =====
+  // url must be a direct https link to the .mp3 file itself
+  var songs = [
+    { title: "Alien", url: "https://heygeronimo.github.io/songs/Alien.mp3" },
+    { title: "CLO$ER", url: "https://heygeronimo.github.io/songs/CLO%24ER.mp3" },
+    { title: "Mbuti Zamba", url: "https://heygeronimo.github.io/songs/Mbuti%20Zamba.mp3" },
+    { title: "Predator", url: "https://heygeronimo.github.io/songs/Predator.mp3" },
+    { title: "and I keep falling in this darkness", url: "https://heygeronimo.github.io/songs/and%20I%20keep%20falling%20in%20this%20darkness.mp3" },
+    { title: "freak out!", url: "https://heygeronimo.github.io/songs/freak%20out%21.mp3" },
+    { title: "sara - alex g (sextrance remix)", url: "https://heygeronimo.github.io/songs/sara%20-%20alex%20g%20%28sextrance%20remix%29.mp3" },
+    { title: "tears like an angel", url: "https://heygeronimo.github.io/songs/tears%20like%20an%20angel.mp3" },
+    { title: "wonder2 (hardcore remix)", url: "https://heygeronimo.github.io/songs/wonder2%20%28hardcore%20remix%29.mp3" }
+  ];
+
+  var root = document.getElementById("dcp");
+  document.body.appendChild(root); // pins the strip to the page itself
+  var q = function (s) { return root.querySelector(s); };
+  var audio = q("audio"), picker = q("select"), seek = q("input"),
+      time = q(".time"), playBtn = q('[data-a="play"]');
+  var i = 0;
+
+  function load(n, autoplay) {
+    i = (n + songs.length) % songs.length;
+    audio.src = songs[i].url;
+    picker.selectedIndex = i;
+    seek.value = 0;
+    time.textContent = "0:00";
+    if (autoplay) play();
+  }
+  function play() {
+    audio.play().catch(function (e) {
+      picker.options[i].text = "Can't play " + songs[i].title;
+    });
+  }
+
+  songs.forEach(function (s) { picker.add(new Option(s.title)); });
+  picker.onchange = function () { load(picker.selectedIndex, true); };
+
+  playBtn.onclick = function () { audio.paused ? play() : audio.pause(); };
+  q('[data-a="prev"]').onclick = function () { load(i - 1, true); };
+  q('[data-a="next"]').onclick = function () { load(i + 1, true); };
+  audio.onplay = function () { playBtn.textContent = "Pause"; picker.options[i].text = songs[i].title; };
+  audio.onpause = function () { playBtn.textContent = "Play"; };
+  audio.onended = function () { load(i + 1, true); };
+  audio.ontimeupdate = function () {
+    var t = Math.floor(audio.currentTime);
+    time.textContent = Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2);
+    if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+  };
+  seek.oninput = function () {
+    if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
+  };
+
+  load(0, false);
+})();
+</script>
+</div>
